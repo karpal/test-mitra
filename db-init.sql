@@ -1,0 +1,46 @@
+CREATE DATABASE mitra_ayam;
+USE mitra_ayam;
+
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(100) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('admin','user') DEFAULT 'user',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE doc (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  jenis_doc VARCHAR(150) NOT NULL,
+  harga_kontrak DECIMAL(15,2) NOT NULL,
+  jumlah_ekor INT NOT NULL,
+  pembayaran DECIMAL(15,2) DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE pakan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  jenis_pakan VARCHAR(150) NOT NULL,
+  harga_kontrak DECIMAL(15,2) NOT NULL,
+  jumlah_pakan INT NOT NULL,
+  pembayaran DECIMAL(15,2) DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE do_order (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  harga_kontrak DECIMAL(15,2) NOT NULL,
+  kilo_ayam DECIMAL(10,2) NOT NULL,
+  jumlah_ayam INT NOT NULL,
+  nama_bakul VARCHAR(200) NOT NULL,
+  pembayaran DECIMAL(15,2) DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE penagihan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  do_id INT NOT NULL,
+  total_tagihan DECIMAL(15,2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (do_id) REFERENCES do_order(id) ON DELETE CASCADE
+);

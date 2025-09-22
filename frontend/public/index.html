@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mitra Ayam - Dashboard</title>
+  <style>
+    body{ font-family: Arial, sans-serif; margin: 20px }
+    .card{ border:1px solid #ddd; padding:12px; margin-bottom:12px }
+    input, button{ padding:8px; margin:4px 0 }
+  </style>
+</head>
+<body>
+  <h1>Mitra Ayam - Dashboard</h1>
+
+  <div class="card">
+    <h3>Login</h3>
+    <input id="username" placeholder="Username"><br>
+    <input id="password" type="password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div class="card">
+    <h3>Input DOC</h3>
+    <input id="jenis_doc" placeholder="Jenis DOC"><br>
+    <input id="harga_doc" placeholder="Harga Kontrak"><br>
+    <input id="jumlah_ekor" placeholder="Jumlah Ekor"><br>
+    <input id="pembayaran_doc" placeholder="Pembayaran"><br>
+    <button onclick="submitDoc()">Simpan DOC</button>
+  </div>
+
+  <div class="card">
+    <h3>Input Pakan</h3>
+    <input id="jenis_pakan" placeholder="Jenis Pakan"><br>
+    <input id="harga_pakan" placeholder="Harga Kontrak"><br>
+    <input id="jumlah_pakan" placeholder="Jumlah Pakan"><br>
+    <input id="pembayaran_pakan" placeholder="Pembayaran"><br>
+    <button onclick="submitPakan()">Simpan Pakan</button>
+  </div>
+
+  <div class="card">
+    <h3>Input DO (Delivery Order)</h3>
+    <input id="harga_do" placeholder="Harga Kontrak (per kg)"><br>
+    <input id="kilo_ayam" placeholder="Kilo Ayam"><br>
+    <input id="jumlah_ayam" placeholder="Jumlah Ayam"><br>
+    <input id="nama_bakul" placeholder="Nama Bakul"><br>
+    <input id="pembayaran_do" placeholder="Pembayaran"><br>
+    <button onclick="submitDo()">Simpan DO</button>
+  </div>
+
+  <div class="card">
+    <h3>Rekap Penagihan per Bakul</h3>
+    <button onclick="loadRekap()">Tampilkan Rekap</button>
+    <div id="rekap"></div>
+  </div>
+
+<script>
+const API_BASE = 'http://localhost:3000/api';
+let TOKEN = null;
+
+async function login(){
+  const res = await fetch(API_BASE + '/auth/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      username: document.getElementById('username').value,
+      password: document.getElementById('password').value
+    })
+  });
+  const data = await res.json();
+  if(data.token){
+    TOKEN = data.token;
+    alert('Login berhasil sebagai ' + data.user.role);
+  } else {
+    alert('Login gagal: ' + (data.error || ''));
+  }
+}
+
+const origFetch = window.fetch;
+window.fetch = (url, opts={}) => {
+  opts.headers = opts.headers || {};
+  if(TOKEN) opts.headers['Authorization'] = 'Bearer ' + TOKEN;
+  return origFetch(url, opts);
+};
+
+async function submitDoc(){
+  const body = {
+    jenis_doc: document.getElementById('jenis_doc').value,
+    harga_kontrak: document.getElementById('harga_doc').value,
+    jumlah_ekor: document.getElementById('jumlah_ekor').value,
+    pembayaran: document.getElementById('pembayaran_doc').value || 0
+  };
+  await fetch(API_BASE + '/doc', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  alert('DOC disimpan');
+}
+
+async function submitPakan(){
+  const body = {
+    jenis_pakan: document.getElementById('jenis_pakan').value,
+    harga_kontrak: document.getElementById('harga_pakan').value,
+    jumlah_pakan: document.getElementById('jumlah_pakan').value,
+    pembayaran: document.getElementById('pembayaran_pakan').value || 0
+  };
+  await fetch(API_BASE + '/pakan', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  alert('Pakan disimpan');
+}
+
+async function submitDo(){
+  const body = {
+    harga_kontrak: document.getElementById('harga_do').value,
+    kilo_ayam: document.getElementById('kilo_ayam').value,
+    jumlah_ayam: document.getElementById('jumlah_ayam').value,
+    nama_bakul: document.getElementById('nama_bakul').value,
+    pembayaran: document.getElementById('pembayaran_do').value || 0
+  };
+  const res = await fetch(API_BASE + '/do', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json();
+  alert('DO dan penagihan otomatis dibuat. Total tagihan: ' + (data.penagihan ? data.penagihan.total_tagihan : '—'));
+}
+
+async function loadRekap(){
+  const res = await fetch(API_BASE + '/penagihan/rekap-per-bakul');
+  const rows = await res.json();
+  const container = document.getElementById('rekap');
+  if(!rows || rows.length===0) container.innerHTML = '<p>Tidak ada data</p>';
+  else{
+    container.innerHTML = '<ul>' + rows.map(r => `<li>${r.nama_bakul} — Rp ${Number(r.total_tagihan).toLocaleString()}</li>`).join('') + '</ul>';
+  }
+}
+</script>
+</body>
+</html>
